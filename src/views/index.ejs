@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MK5 Tickets</title>
+  <link rel="stylesheet" href="/public/style.css">
+</head>
+<body>
+<div class="layout">
+  <aside class="side">
+    <div class="brand"><div class="logo">MK5</div><div><b>نظام التذاكر</b><span>لوحة التحكم</span></div></div>
+    <a href="#panel">لـوحـة الـتـذاكـر</a>
+    <a href="#sections">خـيـارات الـتـذاكـر</a>
+    <a href="#protection">الـكلـمات الـمـحـظورة</a>
+    <a class="logout" href="/logout">تـسـجـيـل خـروج</a>
+  </aside>
+
+  <main>
+    <header class="head"><h1>نـظـام الـتـذاكـر الـمـتـقـدم</h1><p>® Developer Store</p></header>
+
+    <section id="panel" class="card">
+      <div class="title"><h2>صـورة لـوحـة الـتـذاكـر الـرئـيـسـيـة</h2></div>
+      <form method="post" action="/settings" enctype="multipart/form-data" class="panel-grid">
+        <div class="preview panel-preview"><% if(settings.panel_image){ %><img src="<%= settings.panel_image %>"><% } else { %><span>لا تـوجـد صـورة حـتـى الانٍ</span><% } %></div>
+        <div class="box compact">
+          <label>رفـع صـورة تـظـهـر فـوق قـائـمـة الاخـتـيـار فـي ديـسـكـورد</label>
+          <input type="file" name="panel_upload" accept="image/*">
+          <button class="primary">حـفـظ الـصـورة</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="sections" class="card">
+      <div class="title"><h2>خـيـارات الـتـذاكـر</h2></div>
+      <form method="post" action="/section" enctype="multipart/form-data" class="section-form">
+        <div class="grid-2">
+          <div><label>اسـم خـيـار الـتـذكـرة</label><input name="name" required placeholder="مـثـال : الـشـراء والدفع"></div>
+          <div><label>الـكـاتـقـوري - ID</label><input name="category_id" required placeholder="123456789012345678"></div>
+          <div><label>رتـب مـسـؤولـيـن الـتـذكـرة</label><input name="support_roles" placeholder="RoleID, RoleID"></div>
+          <div><label>ايـقـونـة خـيـار نـوع الـتـذكـرة</label><input name="option_emoji" placeholder="<:mk5:123456789012345678>"></div>
+          <div><label>إيموجي روم شـكـل الـتـذكـرة</label><input name="channel_emoji" placeholder=""></div>
+          <div><label>تـرتـيـب الـظـهـور - لاتـعـدل عـلـيـه</label><input name="sort_order" type="number" value="1"></div>
+        </div>
+        <label>رسـالـة الـتـذكـرة لـلاعـب بـعـد الـفـتـح</label>
+        <textarea name="auto_reply" placeholder="مـرحـبـاً، اكـتـب طـلـبـك وسـيـتـم الـرد عـلـيـك قـريـبـاً"></textarea>
+      </form>
+
+      <div class="list">
+        <% if(!sections.length){ %><div class="empty">لاتـوجـد هـنـاك خـيـارات  مـضـافـة حـتـى الان</div><% } %>
+        <% sections.forEach(s=>{ let roles=[]; try{roles=JSON.parse(s.support_roles||'[]')}catch(e){} %>
+          <details class="item">
+            <summary>
+              <div class="thumb"><% if(s.image_url){ %><img src="<%= s.image_url %>"><% } else { %><%= s.option_emoji || '🎫' %><% } %></div>
+              <b><%= s.name %></b>
+              <span><%= s.enabled ? 'مـفـعّـل' : 'مـتـوقـف' %></span>
+            </summary>
+            <form method="post" action="/section/<%= s.id %>/update" enctype="multipart/form-data" class="edit-form">
+              <div class="grid-2">
+                <div><label>اسـم خـيـار الـتـذكـرة</label><input name="name" value="<%= s.name %>" required></div>
+                <div><label>الـكـاتـقـوري - ID</label><input name="category_id" value="<%= s.category_id %>" required></div>
+                <div><label>رتـب مـسـؤولـيـن الـتـذكـرة</label><input name="support_roles" value="<%= roles.join(', ') %>"></div>
+                <div><label>ايـقـونـة خـيـار نـوع الـتـذكـرة</label><input name="option_emoji" value="<%= s.option_emoji %>"></div>
+                <div><label>إيموجي روم شـكـل الـتـذكـرة</label><input name="channel_emoji" value="<%= s.channel_emoji %>"></div>
+                <div><label>تـرتـيـب الـظـهـور - لاتـعـدل عـلـيـه</label><input name="sort_order" type="number" value="<%= s.sort_order || 0 %>"></div>
+              </div>
+              <label>رد الـتـذكـرة</label>
+              <textarea name="auto_reply"><%= s.auto_reply || '' %></textarea>
+              <div class="form-bottom">
+                <label class="check"><input type="checkbox" name="enabled" <%= s.enabled ? 'checked' : '' %>> هـذا الـقـسـم مـفـعـل</label>
+                <label class="file-mini">تـغـيـيـر الـصـورة <input type="file" name="image_upload" accept="image/*"></label>
+                <button class="save">حـفـظ الـتـعـديـلات الاخـيـرى</button>
+              </div>
+            </form>
+            <form method="post" action="/section/<%= s.id %>/delete" onsubmit="return confirm('حذف خيار الـتـذكـرة؟')"><button class="danger">حذف الخيار</button></form>
+          </details>
+        <% }) %>
+      </div>
+    </section>
+
+    <section id="protection" class="card">
+      <div class="title"><h2>الـكـلـمـات الـمـحـظـورة</h2></div>
+      <form method="post" action="/words" class="words-add">
+        <textarea name="words" placeholder="كـل كـلـمـة داخـل سـطـر فـردي مـنـفـصـل"></textarea>
+        <button class="primary">إضـافـة الـكـلـمـات</button>
+      </form>
+      <div class="words-list">
+        <% if(!words.length){ %><div class="empty">لايـوجـد كـلـمـات مـضـافـة حـتـى الان</div><% } %>
+        <% words.forEach(w=>{ %>
+          <div class="word-row">
+            <form method="post" action="/words/update"><input type="hidden" name="old_word" value="<%= w %>"><input name="new_word" value="<%= w %>"><button class="save">تـعـديـل</button></form>
+            <form method="post" action="/words/delete"><input type="hidden" name="word" value="<%= w %>"><button class="danger">حـذف</button></form>
+          </div>
+        <% }) %>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>
